@@ -204,7 +204,6 @@ fun IronGymApp() {
         Panel { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Avatar(112) }
             Text(name, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
             Text("IRON GYM MEMBER", color = Red, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally)) }
-        }
         Panel { Text("DADOS DO PERFIL", color = Red, fontWeight = FontWeight.Bold)
             OutlinedTextField(name, { name = it }, label = { Text("Nome") }, modifier = Modifier.fillMaxWidth())
             Text("Objetivo", color = Muted, fontSize = 12.sp)
