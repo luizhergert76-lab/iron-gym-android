@@ -276,32 +276,97 @@ private fun saveWorkouts(context: android.content.Context, workouts: List<GymWor
         dismissButton = { TextButton(onClick = { showExercise = false }) { Text("CANCELAR") } }, containerColor = CardBg
     )
 }
+private data class FoodInfo(val label: String, val kcal: Double, val protein: Double, val carbs: Double, val fat: Double)
+private data class FoodLine(val name: String, val grams: Double, val info: FoodInfo) {
+    val kcal get() = info.kcal * grams / 100.0
+    val protein get() = info.protein * grams / 100.0
+    val carbs get() = info.carbs * grams / 100.0
+    val fat get() = info.fat * grams / 100.0
+}
+private val foodTable = mapOf(
+    "arroz" to FoodInfo("Arroz cozido", 128.0, 2.5, 28.1, 0.2),
+    "feijao" to FoodInfo("Feijão cozido", 76.0, 4.8, 13.6, 0.5),
+    "frango" to FoodInfo("Frango grelhado", 159.0, 32.0, 0.0, 2.5),
+    "ovo" to FoodInfo("Ovo cozido", 146.0, 13.3, 0.6, 9.5),
+    "batata" to FoodInfo("Batata cozida",  карто.0, 1.2, 18.5, 0.1),
+    "batata" to FoodInfo("Batata cozida", 87.0, 1.9, 20.1, 0.1),
+    "carne" to FoodInfo("Carne bovina magra", 219.0,  કર.0, 0.0, 7.0),
+    "carne" to FoodInfo("Carne bovina magra", 219.0, 26.0, 0.0, 7.0),
+    "aveia" to FoodInfo("Aveia", 394.0, 13.9, 66.6, 8.5),
+    "pao" to FoodInfo("Pão francês", 300.0, 8.0, 58.0, 3.1)
+)
+private fun normalizeFood(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
+    .replace("\\p{Mn}+".toRegex(), "").replace("ç", "c")
+private fun parseMeal(text: String): List<FoodLine> {
+    val result = mutableListOf<FoodLine>()
+    val pattern = "(\\d+(?:[.,]\\d+)?)\\s*g\\s*(?:de\\s+)?([a-zA-ZÀ-ÿ]+)".toRegex(RegexOption.IGNORE_CASE)
+    pattern.findAll(text).forEach { match ->
+        val grams = match.groupValues[1].replace(",", ".").toDoubleOrNull() ?: 0.0
+        val key = normalizeFood(match.groupValues[2]).trim()
+        val found = foodTable[key] ?: foodTable.entries.firstOrNull { key.startsWith(it.key) || it.key.startsWith(key) }?.value
+        if (found != null && grams > 0) result.add(FoodLine(found.label, grams, found))
+    }
+    return result
+}
 @Composable private fun FoodPage() {
     var water by remember { mutableIntStateOf(0) }
-    var name by remember { mutableStateOf("") }
-    var kcal by remember { mutableStateOf("") }
-    var total by remember { mutableIntStateOf(0) }
+    var mealText by remember { mutableStateOf("") }
+    var totalKcal by remember { mutableStateOf(0.0) }
+    var totalProtein by remember { mutableStateOf(0.0) }
+    var totalCarbs by remember { mutableStateOf(0.0) }
+    var totalFat by remember { mutableStateOf(0.0) }
     var meals by remember { mutableStateOf(listOf<String>()) }
+    var preview by remember { mutableStateOf(emptyList<FoodLine>()) }
     PageContent {
         Heading("Alimentação e hidratação", "Nutrição")
-        Panel { Text("CALORIAS REGISTRADAS", color = Red, fontWeight = FontWeight.Bold); Text("$total kcal", color = White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            Text("Some as refeições que você registrar.", color = Muted, fontSize = 11.sp) }
-        Panel { Text("HIDRATAÇÃO", color = Red, fontWeight = FontWeight.Bold); Text("$water ml", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Panel {
+            Text("RESUMO DO DIA", color = Red, fontWeight = FontWeight.Bold)
+            Text("${totalKcal.toInt()} kcal", color = White, fontSize = 32.sp, fontWeight = FontWeight.Black)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column { Text("Proteína", color = Muted, fontSize = 11.sp); Text("${totalProtein.toInt()} g", color = White, fontWeight = FontWeight.Bold) }
+                Column { Text("Carboidrato", color = Muted, fontSize = 11.sp); Text("${totalCarbs.toInt()} g", color = White, fontWeight = FontWeight.Bold) }
+                Column { Text("Gordura", color = Muted, fontSize = 11.sp); Text("${totalFat.toInt()} g", color = White, fontWeight = FontWeight.Bold) }
+            }
+        }
+        Panel {
+            Text("CALCULAR REFEIÇÃO", color = Red, fontWeight = FontWeight.Bold)
+            Text("Digite os alimentos e as quantidades em gramas.", color = Muted, fontSize = 12.sp)
+            OutlinedTextField(mealText, { mealText = it; preview = parseMeal(it) }, modifier = Modifier.fillMaxWidth(),
+                minLines = 3, label = { Text("Ex.: 200g arroz, 220g feijão, 150g frango") })
+            if (preview.isNotEmpty()) {
+                preview.forEach { item ->
+                    Text("${item.grams.toInt()} g ${item.name} — ${item.kcal.toInt()} kcal", color = White, fontSize = 13.sp)
+                }
+                val kcal = preview.sumOf { it.kcal }
+                val protein = preview.sumOf { it.protein }
+                val carbs = preview.sumOf { it.carbs }
+                val fat = preview.sumOf { it.fat }
+                HorizontalDivider(color = Color.DarkGray)
+                Text("Total estimado: ${kcal.toInt()} kcal", color = White, fontWeight = FontWeight.Bold)
+                Text("P ${protein.toInt()} g  •  C ${carbs.toInt()} g  •  G ${fat.toInt()} g", color = Muted, fontSize = 12.sp)
+                Action("＋ ADICIONAR AO DIÁRIO") {
+                    totalKcal += kcal; totalProtein += protein; totalCarbs += carbs; totalFat += fat
+                    meals = meals + "${preview.joinToString { "${it.grams.toInt()}g ${it.name}" }} • ${kcal.toInt()} kcal"
+                    mealText = ""; preview = emptyList()
+                }
+            } else if (mealText.isNotBlank()) {
+                Text("Não reconheci os alimentos. Tente nomes como arroz, feijão, frango, ovo, batata, macarrão, carne, banana, aveia ou pão.", color = Muted, fontSize = 11.sp)
+            }
+        }
+        Panel {
+            Text("HIDRATAÇÃO", color = Red, fontWeight = FontWeight.Bold)
+            Text("$water ml", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { water = (water - 250).coerceAtLeast(0) }) { Text("-250 ml") }
-                Button(onClick = { water += 250 }, colors = ButtonDefaults.buttonColors(containerColor = Red)) { Text("+250 ml") }
-            } }
-        Panel { Text("ADICIONAR REFEIÇÃO", color = Red, fontWeight = FontWeight.Bold)
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Alimento / refeição") })
-            OutlinedTextField(kcal, { kcal = it }, Modifier.fillMaxWidth(), label = { Text("Calorias (kcal)") })
-            Action("ADICIONAR REFEIÇÃO") {
-                val v = kcal.toIntOrNull()
-                if (name.isNotBlank() && v != null && v >= 0) { total += v; meals = meals + "$name • $v kcal"; name = ""; kcal = "" }
-            } }
-        Panel { Text("REFEIÇÕES REGISTRADAS", color = Red, fontWeight = FontWeight.Bold)
+                Button(onClick = { water += 250 }, colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = White)) { Text("+250 ml") }
+            }
+        }
+        Panel {
+            Text("REFEIÇÕES REGISTRADAS", color = Red, fontWeight = FontWeight.Bold)
             if (meals.isEmpty()) Text("Nenhuma refeição registrada ainda.", color = Muted)
-            meals.forEach { Text("• $it", color = White, fontSize = 12.sp) } }
-        Text("Use os valores nutricionais dos alimentos e porções que você realmente consumiu. Isto não é uma prescrição nutricional.", color = Muted, fontSize = 10.sp)
+            meals.forEach { Text("• $it", color = White, fontSize = 12.sp) }
+        }
+        Text("Estimativas por 100 g de alimento. Os valores variam conforme preparo, marca e receita. Alimentos não reconhecidos não entram no cálculo.", color = Muted, fontSize = 10.sp)
     }
 }
 @Composable private fun ProgressPage() {
