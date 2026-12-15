@@ -91,35 +91,65 @@ fun IronGymApp() {
         modifier = Modifier.size(size.dp).clip(CircleShape))
 }
 @Composable private fun Action(text: String, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Red),
-        shape = RoundedCornerShape(12.dp)) { Text(text, fontWeight = FontWeight.ExtraBold) }
+    Button(onClick, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(
+        containerColor = Red, contentColor = Color(0xFF17191F)),
+        shape = RoundedCornerShape(12.dp)) { Text(text, color = Color(0xFF17191F), fontWeight = FontWeight.ExtraBold) }
 }
 @Composable private fun HomePage(onWorkout: () -> Unit, onFood: () -> Unit) {
     PageContent {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("IRON GYM", color = White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Text("SEU CENTRO DE TREINAMENTO", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp) }
-            Avatar(48)
+            Column(Modifier.weight(1f)) {
+                Text("IRON GYM", color = White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                Text("SEU CENTRO DE TREINAMENTO", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+            }
+            Avatar(52)
         }
-        Text("Bora evoluir hoje? 💪", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Bora evoluir hoje? 💪", color = White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Panel {
-            Text("TREINO DE HOJE", color = Red, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            Text("Peito + Tríceps", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("6 exercícios • 21 séries", color = Muted, fontSize = 12.sp)
+            Text("TREINO DE HOJE", color = Red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("Peito + Tríceps", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("6 exercícios • 21 séries", color = Muted, fontSize = 14.sp)
             Action("INICIAR TREINO  ▶", onWorkout)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Panel { Icon(Icons.Default.LocalFireDepartment, null, tint = Red); Text("Meta diária", color = White, fontWeight = FontWeight.Bold); Text("Calorias", color = Muted, fontSize = 11.sp) }
-            Panel { Icon(Icons.Default.WaterDrop, null, tint = Color.Cyan); Text("Hidratação", color = White, fontWeight = FontWeight.Bold); Text("Registre sua água", color = Muted, fontSize = 11.sp) }
+        Panel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LocalFireDepartment, null, tint = Red, modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("META DIÁRIA", color = Red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Acompanhe suas calorias na área de Nutrição.", color = Muted, fontSize = 12.sp)
+                }
+            }
         }
         Panel {
-            Text("ATALHOS", color = Red, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-            Row(Modifier.fillMaxWidth().clickable(onClick = onWorkout), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.FitnessCenter, null, tint = Red); Spacer(Modifier.width(10.dp)); Text("Meus treinos", color = White); Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.WaterDrop, null, tint = Red, modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("HIDRATAÇÃO", color = Red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Registre sua ingestão de água.", color = Muted, fontSize = 12.sp)
+                }
+                TextButton(onClick = onFood) { Text("REGISTRAR", color = Red, fontWeight = FontWeight.Bold) }
+            }
+        }
+        Panel {
+            Text("ATALHOS", color = Red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth().clickable(onClick = onWorkout).padding(vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.FitnessCenter, null, tint = Red)
+                Spacer(Modifier.width(12.dp))
+                Text("Meus treinos", color = White, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Default.ChevronRight, null, tint = Muted)
             }
             HorizontalDivider(color = Color.DarkGray)
-            Row(Modifier.fillMaxWidth().clickable(onClick = onFood), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Restaurant, null, tint = Red); Spacer(Modifier.width(10.dp)); Text("Diário nutricional", color = White); Spacer(Modifier.weight(1f)); Icon(Icons.Default.ChevronRight, null, tint = Muted)
+            Row(Modifier.fillMaxWidth().clickable(onClick = onFood).padding(vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Restaurant, null, tint = Red)
+                Spacer(Modifier.width(12.dp))
+                Text("Diário nutricional", color = White, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Default.ChevronRight, null, tint = Muted)
             }
         }
     }
