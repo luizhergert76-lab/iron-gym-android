@@ -13,15 +13,20 @@ permissions:
 
 jobs:
   claude:
-    if: contains(github.event.comment.body, 'claude')
+    if: contains(github.event.comment.body, 'claude') && github.event.comment.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Run Claude Code
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           trigger_phrase: 'claude'
-          additional_permissions: |
-            actions: read
+          allowed_bots: 'claude[bot]'
+          prompt: |
+            Analise o aplicativo IRON GYM por completo. Corrija erros de compilação e configuração Android/Gradle, valide imports e sintaxe Kotlin, e faça as alterações necessárias para que ./gradlew assembleDebug gere o APK. Preserve o visual e funcionalidades existentes. Não exponha segredos. Faça commit das correções.
           claude_args: |
-            --max-turns 8
+            --max-turns 12
