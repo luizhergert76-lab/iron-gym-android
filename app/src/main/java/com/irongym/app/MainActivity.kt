@@ -20,9 +20,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val Bg = Color(0xFF090A0D)
 private val CardBg = Color(0xFF17191F)
@@ -154,33 +157,124 @@ fun IronGymApp() {
         }
     }
 }
+private data class GymExercise(val name: String, val sets: String, val reps: String)
+private data class GymWorkout(val name: String, val exercises: List<GymExercise>)
+
+private fun defaultWorkouts() = listOf(GymWorkout("Peito + Tríceps", listOf(
+    GymExercise("Supino reto", "4", "8–12"), GymExercise("Supino inclinado", "4", "8–12"),
+    GymExercise("Crucifixo na polia", "3", "12–15"), GymExercise("Tríceps corda", "4", "10–12"),
+    GymExercise("Tríceps francês", "3", "10–12"), GymExercise("Paralelas", "3", "12–15")
+)))
+
+private fun loadWorkouts(context: android.content.Context): List<GymWorkout> {
+    val raw = context.getSharedPreferences("iron_gym_data", 0).getString("workouts", null) ?: return defaultWorkouts()
+    return try {
+        val arr = JSONArray(raw)
+        (0 until arr.length()).map { i ->
+            val obj = arr.getJSONObject(i); val exs = obj.getJSONArray("exercises")
+            GymWorkout(obj.getString("name"), (0 until exs.length()).map { j ->
+                val ex = exs.getJSONObject(j); GymExercise(ex.getString("name"), ex.getString("sets"), ex.getString("reps"))
+            })
+        }.ifEmpty { defaultWorkouts() }
+    } catch (_: Exception) { defaultWorkouts() }
+}
+
+private fun saveWorkouts(context: android.content.Context, workouts: List<GymWorkout>) {
+    val arr = JSONArray()
+    workouts.forEach { w ->
+        val exs = JSONArray()
+        w.exercises.forEach { ex -> exs.put(JSONObject().put("name", ex.name).put("sets", ex.sets).put("reps", ex.reps)) }
+        arr.put(JSONObject().put("name", w.name).put("exercises", exs))
+    }
+    context.getSharedPreferences("iron_gym_data", 0).edit().putString("workouts", arr.toString()).apply()
+}
+
 @Composable private fun WorkoutPage() {
-    val exercises = listOf("Supino reto" to "4 séries • 8–12 reps", "Supino inclinado" to "4 séries • 8–12 reps",
-        "Crucifixo na polia" to "3 séries • 12–15 reps", "Tríceps corda" to "4 séries • 10–12 reps",
-        "Tríceps francês" to "3 séries • 10–12 reps", "Paralelas" to "3 séries • 12–15 reps")
-    var done by remember { mutableStateOf(setOf<Int>()) }
-    var rest by remember { mutableIntStateOf(60) }
+    val context = LocalContext.current
+    var workouts by remember { mutableStateOf(loadWorkouts(context)) }
+    var selected by remember { mutableIntStateOf(0) }
+    var completed by remember { mutableStateOf(setOf<String>()) }
+    var rest by remember { mutableIntStateOf(90) }
+    var showWorkout by remember { mutableStateOf(false) }
+    var showExercise by remember { mutableStateOf(false) }
+    var workoutName by remember { mutableStateOf("") }
+    var exerciseName by remember { mutableStateOf("") }
+    var sets by remember { mutableStateOf("3") }
+    var reps by remember { mutableStateOf("10–12") }
+    LaunchedEffect(workouts) { saveWorkouts(context, workouts) }
+    if (selected !in workouts.indices) selected = 0
+    val current = workouts.getOrNull(selected)
     PageContent {
         Heading("Planejamento e registro", "Meus treinos")
-        Panel { Text("PEITO + TRÍCEPS", color = Red, fontWeight = FontWeight.Bold); Text("${done.size} de ${exercises.size} concluídos", color = White, fontSize = 18.sp)
-            LinearProgressIndicator(progress = { done.size / exercises.size.toFloat() }, modifier = Modifier.fillMaxWidth(), color = Red) }
-        exercises.forEachIndexed { i, ex -> Panel {
+        Text("SUAS DIVISÕES", color = Red, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        workouts.forEachIndexed { i, w ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(i in done, { done = if (it) done + i else done - i }, colors = CheckboxDefaults.colors(checkedColor = Red))
-                Column(Modifier.weight(1f)) { Text(ex.first, color = White, fontWeight = FontWeight.Bold); Text(ex.second, color = Muted, fontSize = 11.sp) }
-                Icon(Icons.Default.FitnessCenter, null, tint = Red)
+                FilterChip(selected == i, { selected = i; completed = emptySet() }, label = { Text(w.name) })
             }
-        } }
-        Panel { Text("DESCANSO ENTRE SÉRIES", color = Red, fontWeight = FontWeight.Bold)
-            Text("$rest segundos", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { rest = (rest - 15).coerceAtLeast(0) }) { Text("-15s") }
-                Button(onClick = { rest += 15 }, colors = ButtonDefaults.buttonColors(containerColor = Red)) { Text("+15s") }
-                OutlinedButton(onClick = { rest = 60 }) { Text("Reset") }
+        }
+        Action("＋ CRIAR NOVO TREINO") { workoutName = ""; showWorkout = true }
+        if (current != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(current.name, color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(current.exercises.size.toString() + " exercícios", color = Muted)
+                }
+                TextButton(onClick = { workouts = workouts.filterIndexed { i, _ -> i != selected }; selected = 0; completed = emptySet() }) { Text("EXCLUIR TREINO", color = Red) }
             }
-            Text("Ajuste o descanso conforme o exercício.", color = Muted, fontSize = 10.sp)
+            Panel {
+                Text("PROGRESSO", color = Red, fontWeight = FontWeight.Bold)
+                Text(completed.size.toString() + " de " + current.exercises.size + " concluídos", color = White, fontSize = 18.sp)
+                LinearProgressIndicator(progress = { if (current.exercises.isEmpty()) 0f else completed.size.toFloat() / current.exercises.size }, modifier = Modifier.fillMaxWidth(), color = Red)
+            }
+            Action("＋ ADICIONAR EXERCÍCIO") { exerciseName = ""; sets = "3"; reps = "10–12"; showExercise = true }
+            current.exercises.forEachIndexed { i, ex ->
+                val key = selected.toString() + ":" + i.toString()
+                Panel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(key in completed, { checked -> completed = if (checked) completed + key else completed - key }, colors = CheckboxDefaults.colors(checkedColor = Red))
+                        Column(Modifier.weight(1f)) {
+                            Text(ex.name, color = White, fontWeight = FontWeight.Bold)
+                            Text(ex.sets + " séries • " + ex.reps + " reps", color = Muted, fontSize = 12.sp)
+                        }
+                        IconButton(onClick = {
+                            workouts = workouts.toMutableList().also { it[selected] = current.copy(exercises = current.exercises.filterIndexed { index, _ -> index != i }) }
+                            completed = emptySet()
+                        }) { Icon(Icons.Default.DeleteOutline, "Excluir exercício", tint = Red) }
+                    }
+                }
+            }
+            Panel {
+                Text("DESCANSO ENTRE SÉRIES", color = Red, fontWeight = FontWeight.Bold)
+                Text(rest.toString() + " segundos", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { rest = (rest - 15).coerceAtLeast(0) }) { Text("-15s") }
+                    Button(onClick = { rest += 15 }, colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = White)) { Text("+15s") }
+                    OutlinedButton(onClick = { rest = 90 }) { Text("Reset") }
+                }
+            }
         }
     }
+    if (showWorkout) AlertDialog(
+        onDismissRequest = { showWorkout = false }, title = { Text("Criar treino", color = White) },
+        text = { OutlinedTextField(workoutName, { workoutName = it }, label = { Text("Nome: Treino A, Costas, Pernas...") }) },
+        confirmButton = { TextButton(onClick = { if (workoutName.isNotBlank()) { workouts = workouts + GymWorkout(workoutName.trim(), emptyList()); selected = workouts.lastIndex; completed = emptySet(); showWorkout = false } }) { Text("CRIAR", color = Red) } },
+        dismissButton = { TextButton(onClick = { showWorkout = false }) { Text("CANCELAR") } }, containerColor = CardBg
+    )
+    if (showExercise) AlertDialog(
+        onDismissRequest = { showExercise = false }, title = { Text("Adicionar exercício", color = White) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(exerciseName, { exerciseName = it }, label = { Text("Nome do exercício") })
+            OutlinedTextField(sets, { sets = it.filter(Char::isDigit) }, label = { Text("Séries") })
+            OutlinedTextField(reps, { reps = it }, label = { Text("Repetições (ex.: 8–12)") })
+        } },
+        confirmButton = { TextButton(onClick = {
+            if (current != null && exerciseName.isNotBlank() && (sets.toIntOrNull() ?: 0) > 0 && reps.isNotBlank()) {
+                workouts = workouts.toMutableList().also { it[selected] = current.copy(exercises = current.exercises + GymExercise(exerciseName.trim(), sets, reps.trim())) }
+                showExercise = false
+            }
+        }) { Text("ADICIONAR", color = Red) } },
+        dismissButton = { TextButton(onClick = { showExercise = false }) { Text("CANCELAR") } }, containerColor = CardBg
+    )
 }
 @Composable private fun FoodPage() {
     var water by remember { mutableIntStateOf(0) }
