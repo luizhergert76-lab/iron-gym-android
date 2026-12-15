@@ -286,14 +286,12 @@ private data class FoodLine(val name: String, val grams: Double, val info: FoodI
 private val foodTable = mapOf(
     "arroz" to FoodInfo("Arroz cozido", 128.0, 2.5, 28.1, 0.2),
     "feijao" to FoodInfo("Feijão cozido", 76.0, 4.8, 13.6, 0.5),
+    "cenoura" to FoodInfo("Cenoura", 34.0, 1.3, 7.7, 0.2),
     "frango" to FoodInfo("Frango grelhado", 159.0, 32.0, 0.0, 2.5),
-    "ovo" to FoodInfo("Ovo cozido", 146.0, 13.3, 0.6, 9.5),
-    "batata" to FoodInfo("Batata cozida",  карто.0, 1.2, 18.5, 0.1),
-    "batata" to FoodInfo("Batata cozida", 87.0, 1.9, 20.1, 0.1),
-    "carne" to FoodInfo("Carne bovina magra", 219.0,  કર.0, 0.0, 7.0),
-    "carne" to FoodInfo("Carne bovina magra", 219.0, 26.0, 0.0, 7.0),
-    "aveia" to FoodInfo("Aveia", 394.0, 13.9, 66.6, 8.5),
-    "pao" to FoodInfo("Pão francês", 300.0, 8.0, 58.0, 3.1)
+    "azeite" to FoodInfo("Azeite de oliva", 884.0, 0.0, 0.0, 100.0),
+    "aveia" to FoodInfo("Aveia em flocos", 394.0, 13.9, 66.6, 8.5),
+    "leite" to FoodInfo("Leite integral", 61.0, 3.2, 4.7, 3.3),
+    "nutren" to FoodInfo("Nutren em pó (estimativa)", 430.0, 18.0, 60.0, 14.0)
 )
 private fun normalizeFood(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
     .replace("\\p{Mn}+".toRegex(), "").replace("ç", "c")
